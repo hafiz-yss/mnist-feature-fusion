@@ -4,6 +4,7 @@ from pathlib import Path
 from src.classifier import evaluate_feature_sets
 from src.data_loader import load_and_partition_mnist
 from src.feature_extractor import concatenate_features, extract_hog, extract_lbp
+from src.plotting import plot_ablation_comparison, plot_confusion_matrix, plot_roc_pr_curves
 
 
 def main() -> None:
@@ -20,8 +21,11 @@ def main() -> None:
     )
     print(f"Train: {x_train.shape} | Test: {x_test.shape}")
 
+    print("Extracting HOG features (8x8 cells, 2x2 blocks, 9 orientations)...")
     x_train_hog = extract_hog(x_train)
     x_test_hog = extract_hog(x_test)
+
+    print("Extracting Uniform LBP histograms (R=1, P=8)...")
     x_train_lbp = extract_lbp(x_train)
     x_test_lbp = extract_lbp(x_test)
 
@@ -34,10 +38,20 @@ def main() -> None:
         "HOG + LBP": (x_train_fused, x_test_fused),
     }
 
-    metrics_df, _ = evaluate_feature_sets(feature_sets, y_train, y_test, k_values)
+    print("\nRunning k-NN evaluation...")
+    metrics_df, fusion_artifacts = evaluate_feature_sets(feature_sets, y_train, y_test, k_values)
+
     csv_path = results_dir / "metrics.csv"
     metrics_df.to_csv(csv_path, index=False)
-    print(f"Saved metrics table to {csv_path}")
+    print(f"\nSaved metrics table to {csv_path}")
+
+    plot_ablation_comparison(metrics_df, results_dir / "feature_ablation.png")
+
+    # k=5 gives the best calibrated probability estimates for ROC/PR curves
+    k_plot = 5
+    plot_roc_pr_curves(y_test, fusion_artifacts[k_plot]["y_probas"], k_plot, results_dir / "roc_pr_curves_k5.png")
+    plot_confusion_matrix(y_test, fusion_artifacts[k_plot]["y_pred"], k_plot, results_dir / "confusion_matrix_k5.png")
+    print("Done.")
 
 
 if __name__ == "__main__":

@@ -18,6 +18,11 @@ def plot_ablation_comparison(df: pd.DataFrame, output_path: Path) -> None:
     """Grouped bar chart comparing LBP, HOG, and HOG+LBP across k=1,3,5."""
     k_vals = sorted(df["k"].unique())
     feat_order = ["LBP Only", "HOG Only", "HOG + LBP"]
+    colors = {
+        "LBP Only": "#cbd5e1",
+        "HOG Only": "#64748b",
+        "HOG + LBP": "#2563eb",
+    }
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.8), dpi=150)
 
@@ -30,8 +35,8 @@ def plot_ablation_comparison(df: pd.DataFrame, output_path: Path) -> None:
         accs = sub["accuracy"].values * 100
         aucs = sub["macro_roc_auc"].values * 100
 
-        b1 = ax1.bar(x + offset, accs, width, label=feat)
-        b2 = ax2.bar(x + offset, aucs, width, label=feat)
+        b1 = ax1.bar(x + offset, accs, width, label=feat, color=colors[feat], edgecolor="#334155", linewidth=0.4)
+        b2 = ax2.bar(x + offset, aucs, width, label=feat, color=colors[feat], edgecolor="#334155", linewidth=0.4)
 
         for bar, val in zip(b1, accs):
             ax1.text(
